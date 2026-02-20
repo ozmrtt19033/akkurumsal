@@ -1,5 +1,18 @@
 # Akkurumsal – Sunucuya Deploy Rehberi
 
+## Tek tık deploy (yerel Windows)
+
+Güncellemeleri GitHub’a atıp sunucuda deploy etmek için PowerShell’de:
+
+```powershell
+cd C:\Users\murat\Desktop\akkurumsal
+.\deploy-now.ps1
+```
+
+SSH şifresi sorulursa sunucu (cPanel) şifreni yaz. İlk kez sunucu kurulumu için aşağıdaki “İlk kurulum” adımlarını yap.
+
+---
+
 ## 1. GitHub’a push (yerel)
 
 Güncellemeleri GitHub’a göndermek:
@@ -26,20 +39,20 @@ ssh akkurumsal@185.126.217.130
 
 ## 3. İlk kurulum (sadece bir kez)
 
-### 3.1 Projeyi klonla
+### 3.1 Projeyi klonla ve script ile kur
+
+SSH ile bağlan, sonra tek blok çalıştır:
 
 ```bash
-cd ~
-# public_html varsa yedekle veya projeyi alt dizine kur
-git clone https://github.com/ozmrtt19033/akkurumsal.git
-cd akkurumsal
+cd ~ && git clone https://github.com/ozmrtt19033/akkurumsal.git && cd akkurumsal && bash setup-server.sh
 ```
 
-### 3.2 .env dosyası
+Script composer, npm, key:generate yapacak. Bittikten sonra ekrandaki uyarıya göre:
+
+### 3.2 .env düzenle
 
 ```bash
-cp .env.example .env
-nano .env   # veya panelden File Manager ile düzenle
+nano .env
 ```
 
 Şunları mutlaka düzenle:
@@ -52,19 +65,14 @@ nano .env   # veya panelden File Manager ile düzenle
 
 Kaydet ve çık (nano: Ctrl+O, Enter, Ctrl+X).
 
-### 3.3 Bağımlılıklar ve build
+### 3.3 Migrate ve cache
 
 ```bash
-php -v   # 8.2+ olmalı
-composer install --no-dev --optimize-autoloader
-npm ci
-npm run build
-php artisan key:generate
 php artisan migrate --force
 php artisan storage:link
 php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan etkin:sync-categories
+php artisan etkin:sync-products
 ```
 
 ### 3.4 Document root (Laravel `public`)
@@ -86,14 +94,6 @@ Eğer panel sadece `public_html` kullanıyorsa:
 cd ~
 mv public_html public_html.bak
 ln -s akkurumsal/public public_html
-```
-
-### 3.5 İlk veri çekme (Etkin API)
-
-```bash
-cd ~/akkurumsal
-php artisan etkin:sync-categories
-php artisan etkin:sync-products
 ```
 
 ---
